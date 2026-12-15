@@ -1,0 +1,10 @@
+{
+    "dataset": "contextlab/dickens-corpus",
+    "revision": "ef94e51b31f683e0436fb0f8cf7ac71a1859e38d",
+    "total_files": 14,
+    "total_bytes": 18205497,
+    "total_size_mb": 18.2055,
+    "total_lines": 69380,
+    "whitespace_words": 3270073,
+    "alphabetic_tokens": 3355189
+}

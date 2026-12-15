@@ -1,0 +1,62 @@
+x-common: &common
+  image: cst435-hadoop:3.5.0
+  build: .
+  init: true
+  environment:
+    HADOOP_HEAPSIZE_MAX: '256'
+  stop_grace_period: 20s
+x-worker: &worker
+  <<: *common
+  cpus: 2
+  mem_limit: 1800m
+  command:
+    - |
+      hdfs datanode &
+      yarn nodemanager &
+      wait -n
+services:
+  namenode:
+    <<: *common
+    hostname: namenode
+    command:
+      - |
+        if [ ! -f /storage/name/current/VERSION ]; then
+          hdfs namenode -format -nonInteractive || exit 1
+        fi
+        exec hdfs namenode
+    ports: ['127.0.0.1:9870:9870']
+    volumes:
+      - namenode:/storage/name
+      - ..:/project:ro
+  resourcemanager:
+    <<: *common
+    hostname: resourcemanager
+    command: ['exec yarn resourcemanager']
+    ports: ['127.0.0.1:8088:8088']
+  history:
+    <<: *common
+    hostname: history
+    command: ['exec mapred historyserver']
+    ports: ['127.0.0.1:19888:19888']
+  worker1:
+    <<: *worker
+    hostname: worker1
+    volumes: ['worker1:/storage/data']
+  worker2:
+    <<: *worker
+    hostname: worker2
+    volumes: ['worker2:/storage/data']
+  worker3:
+    <<: *worker
+    hostname: worker3
+    volumes: ['worker3:/storage/data']
+  worker4:
+    <<: *worker
+    hostname: worker4
+    volumes: ['worker4:/storage/data']
+volumes:
+  namenode:
+  worker1:
+  worker2:
+  worker3:
+  worker4:
