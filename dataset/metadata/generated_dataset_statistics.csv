@@ -1,0 +1,4 @@
+dataset,scale,files,size_bytes,size_mb,alphabetic_tokens,unique_words,validation
+small,1,14,18205497,18.2055,3355189,35012,PASS
+medium,5,70,91027485,91.0275,16775945,35012,PASS
+large,10,140,182054970,182.055,33551890,35012,PASS

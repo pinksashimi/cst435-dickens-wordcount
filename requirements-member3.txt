@@ -1,0 +1,2 @@
+# Member 3 - Dataset Visualisation
+matplotlib==3.11.2
