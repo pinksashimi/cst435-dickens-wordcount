@@ -1,20 +1,29 @@
 #!/usr/bin/env python3
 """Turn results/raw_results.csv into results/comparison/summary.csv (avg, std, speedup, efficiency, throughput)."""
+import sys
 import pandas as pd
 from pathlib import Path
 
-RAW, OUT = Path("results/raw_results.csv"), Path("results/comparison")
+# optional argument: results folder, e.g. results/pilot
+BASE = Path(sys.argv[1] if len(sys.argv) > 1 else "results")
+RAW, OUT = BASE / "raw_results.csv", BASE / "comparison"
 OUT.mkdir(parents=True, exist_ok=True)
 
 df = pd.read_csv(RAW)
 measured = df[df.phase == "measured"]
-failed = measured[measured.status != "ok"].groupby(["config", "size"]).size().rename("failed_runs")
-ok = measured[measured.status == "ok"]
+bad = (measured.status != "ok") | (measured.validation == "fail")        # failed or incorrect output
+failed = measured[bad].groupby(["config", "size"]).size().rename("failed_runs")
+ok = measured[~bad]
+print(f"Measured runs: {len(measured)}, excluded (failed or invalid): {int(bad.sum())}, "
+      f"not validated: {int((ok.validation == 'not_run').sum())}")
+if (ok.validation == "not_run").any():
+    print("WARNING: some runs were not validated - validate them before reporting.")
 
 g = ok.groupby(["config", "workers", "size"]).agg(
     size_mb=("size_mb", "first"), runs=("time_s", "count"),
     avg_time_s=("time_s", "mean"), std_time_s=("time_s", "std"),
-    avg_peak_cpu_pct=("peak_cpu_pct", "mean"), avg_peak_mem_mb=("peak_mem_mb", "mean"),
+    avg_cpu_pct=("avg_cpu_pct", "mean"), avg_peak_cpu_pct=("peak_cpu_pct", "mean"),
+    avg_peak_mem_mib=("peak_mem_mib", "mean"),
     map_tasks=("map_tasks", "mean"), reduce_tasks=("reduce_tasks", "mean"),
     failed_tasks=("failed_tasks", "sum")).reset_index()
 g = g.merge(failed.reset_index(), on=["config", "size"], how="left").fillna({"failed_runs": 0})

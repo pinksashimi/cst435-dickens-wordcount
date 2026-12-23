@@ -1,27 +1,40 @@
 # Benchmark (Member 4)
 
 Compares sequential vs Hadoop MapReduce with 1, 2 and 4 workers on Small / Medium / Large datasets.
+Run everything from the repo root. On the Mac use `python3` instead of `python`.
 
-## Setup
-    pip install -r benchmark/requirements.txt
+## Before the first run
+- `python -m pip install -r benchmark/requirements.txt`
+- `src/sequential/wordcount.py`, `src/mapreduce/mapper.py` and `src/mapreduce/reducer.py` must exist.
+- The image `cst435-hadoop:3.5.0` must be built.
+- The datasets must be generated and uploaded to each cluster (`bash scripts/upload_datasets.sh <1|2|4>`).
 
-## 1. Edit the CONFIG section at the top of `benchmark.py`
-Dataset paths, container name, `SEQ_CMD`, `HADOOP_CMD`, `HADOOP_FETCH`, `WORKER_SETUP`.
+## 1. Test the scripts (fake word counter, no Hadoop needed)
+    python benchmark/benchmark.py --fake --runs 2                 # writes to results/fake
 
-## 2. Test the pipeline (fake word counter, no Hadoop needed)
-    python benchmark/benchmark.py --fake --runs 2
+## 2. Pilot
+    python benchmark/benchmark.py --sizes small --runs 1 --warmups 0 --results results/pilot
 
-## 3. Real experiment (run from repo root, on the designated machine)
-    python benchmark/benchmark.py --sizes small --runs 1     # pilot
-    python benchmark/benchmark.py                            # 12 combos x (1 warm-up + 5 measured)
+## 3. Official runs (designated Mac only)
+    caffeinate -i python3 benchmark/benchmark.py                  # 12 combos x (1 warm-up + 5 measured)
+
+`caffeinate -i` stops the Mac from sleeping. If the run is interrupted, use the same command again: finished runs are skipped.
 
 ## 4. Analyse and plot
-    python benchmark/analyse_results.py
+    python benchmark/analyse_results.py                           # add results/pilot to analyse the pilot
     python benchmark/plot_results.py
 
-## Outputs
-- `results/raw_results.csv` - every run (time, status, CPU, memory, tasks)
-- `results/raw/<config>_<size>_<phase><n>/output/part-00000` - word-count output of every run. Give Member 3 the `output` folder, e.g. `python3 scripts/validate.py reference.tsv results/raw/hadoop_2_small_measured1/output`
-- `results/comparison/summary.csv` and 5 graphs (PNG)
+## What benchmark.py does
+- Switches clusters itself: it stops the other `wcN` projects (volumes are kept), starts the one it needs and waits until it is ready. Do not run other Hadoop jobs at the same time.
+- Runs the sequential program in a standalone container (same image, no network, project mounted read-only).
+- Times only the word-count command. Cluster start-up, fetching the output and validation are not timed.
+- Shuffles the measured trials within each configuration (`--seed 435`; `--no-shuffle` to disable).
+- Validates every output with `scripts/validate.py` against the first sequential output of the same size.
+- Samples CPU and memory of the running containers with `docker stats` (`--stats host` = whole machine). 100% CPU = one core.
+- Uses the same Hadoop job settings for every worker count (`JOB_SETTINGS` in `benchmark.py`).
 
-Delete `results/` before the official run if it contains fake-mode data.
+## Outputs (in `results/`, not committed)
+- `raw_results.csv` - every run
+- `raw/<config>_<size>_<phase><n>/` - `output/part-00000`, `job.log`, `validation.log`
+- `reference/<size>.tsv` - sequential reference counts
+- `comparison/summary.csv` and 5 graphs (PNG)

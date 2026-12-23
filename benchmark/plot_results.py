@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Draw the 5 required graphs from results/comparison/summary.csv into results/comparison/."""
+import sys
 import pandas as pd, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from pathlib import Path
 
-OUT = Path("results/comparison")
+OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "results") / "comparison"   # optional: results folder
 df = pd.read_csv(OUT / "summary.csv")
 SIZES = [s for s in ["small", "medium", "large"] if s in set(df["size"])]
 COL = {"small": "tab:blue", "medium": "tab:orange", "large": "tab:green"}
@@ -59,7 +60,7 @@ plt.title("Throughput vs dataset size"); plt.legend(); plt.grid(alpha=.3); save(
 plt.figure(figsize=(7, 4.5))
 for s in SIZES:
     d = H[H["size"] == s].sort_values("workers")
-    plt.plot(d.workers, d.avg_peak_mem_mb, marker="o", color=COL[s], label=s)
-plt.xticks(WORKERS); plt.xlabel("Number of workers"); plt.ylabel("Peak memory increase (MB)")
+    plt.plot(d.workers, d.avg_peak_mem_mib, marker="o", color=COL[s], label=s)
+plt.xticks(WORKERS); plt.xlabel("Number of workers"); plt.ylabel("Peak memory, all containers (MiB)")
 plt.title("Memory consumption vs worker count"); plt.legend(); plt.grid(alpha=.3); save("5_memory_vs_workers.png")
 print("Saved 5 graphs in", OUT)
