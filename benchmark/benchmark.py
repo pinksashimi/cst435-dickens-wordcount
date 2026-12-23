@@ -32,6 +32,7 @@ JOB_SETTINGS = {
     "mapreduce.map.memory.mb": 256,    "mapreduce.map.java.opts": "-Xmx160m",
     "mapreduce.reduce.memory.mb": 256, "mapreduce.reduce.java.opts": "-Xmx160m",
     "mapreduce.task.io.sort.mb": 16,
+    "mapreduce.reduce.shuffle.input.buffer.percent": "0.30",   # default 0.70 ran out of heap on Large
     "mapreduce.job.running.map.limit": 4,        # per JOB, so for the whole cluster (not per worker)
     "mapreduce.job.running.reduce.limit": 2,
     "mapreduce.map.speculative": "false", "mapreduce.reduce.speculative": "false",
