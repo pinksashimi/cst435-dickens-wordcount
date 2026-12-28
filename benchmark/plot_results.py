@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the 5 required graphs from results/comparison/summary.csv into results/comparison/."""
+"""Draw the 5 required graphs and the grouped report chart from results/comparison/summary.csv into results/comparison/."""
 import sys
 import pandas as pd, matplotlib
 matplotlib.use("Agg")
@@ -64,4 +64,16 @@ for s in SIZES:
     plt.plot(d.workers, d.avg_peak_mem_mib, marker="o", color=COL[s], label=NAME[s])
 plt.xticks(WORKERS); plt.xlabel("Number of workers"); plt.ylabel("Peak memory, all containers (MiB)")
 plt.title("Memory consumption vs worker count"); plt.legend(); plt.grid(alpha=.3); save("5_memory_vs_workers.png")
-print("Saved 5 graphs in", OUT)
+
+# Report Figure 8.1: grouped bars, Hadoop scaling by workload
+fig, ax = plt.subplots(figsize=(7, 3.6))
+for i, (n, col) in enumerate(zip(WORKERS, ["#84b9f3", "#2370cd", "#0f4a96"])):
+    v = [H[(H["size"] == s) & (H.workers == n)].hadoop_scalability.sum() for s in SIZES]
+    x = [k + (i - (len(WORKERS) - 1) / 2) * 0.26 for k in range(len(SIZES))]
+    b = ax.bar(x, v, 0.24, color=col, label=f"{n} worker{'s' if n > 1 else ''}")
+    ax.bar_label(b, fmt="%.2f", padding=2, fontsize=9, color="#191919")
+ax.set_xticks(range(len(SIZES)), [NAME[s] for s in SIZES]); ax.set_ylim(0, 4)
+ax.set_xlabel("Workload"); ax.set_ylabel("Hadoop scaling, $T_1/T_p$ (times)")
+ax.grid(axis="y", color="#e7e7e7"); ax.set_axisbelow(True); ax.spines[["top", "right"]].set_visible(False)
+ax.legend(frameon=False, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0)); save("6_scaling_grouped.png")
+print("Saved 6 graphs in", OUT)
